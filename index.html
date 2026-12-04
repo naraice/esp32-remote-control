@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 
@@ -49,10 +48,15 @@ button {
   color: white;
   background: #2563eb;
   cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
 button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -68,6 +72,10 @@ button:disabled {
   gap: 10px;
   padding: 12px 0;
   border-bottom: 1px solid #374151;
+}
+
+.row:last-child {
+  border-bottom: none;
 }
 
 .buttons {
@@ -94,6 +102,7 @@ button:disabled {
   border-radius: 20px;
   background: #374151;
   font-size: 12px;
+  font-weight: bold;
 }
 
 .online {
@@ -116,14 +125,21 @@ button:disabled {
   font-size: 13px;
 }
 
+.error-text {
+  color: #f87171;
+  font-size: 13px;
+}
+
 input[type=range] {
   accent-color: #3b82f6;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .hidden {
   display: none;
 }
-
 </style>
 </head>
 
@@ -131,448 +147,350 @@ input[type=range] {
 
 <div class="container">
 
-<h2>ESP32 REMOTE CONTROL</h2>
+  <h2>ESP32 REMOTE CONTROL</h2>
 
-<!-- LOGIN -->
+  <!-- LOGIN -->
+  <div class="card" id="loginPanel">
+    <h3>LOGIN</h3>
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="Email" required>
+      <input id="password" type="password" placeholder="Password" required>
+      <button type="submit" class="full" id="loginBtn">LOGIN</button>
+    </form>
+    <p id="loginMessage" class="info"></p>
+  </div>
 
-<div class="card" id="loginPanel">
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="hidden">
 
-<h3>LOGIN</h3>
+    <div class="row">
+      <b>ESP32 DEVICE 01</b>
+      <span id="connection" class="status offline">OFFLINE</span>
+    </div>
 
-<input id="email"
-type="email"
-placeholder="Email">
+    <!-- LED CONTROL -->
+    <div class="card">
+      <h3>LED CONTROL</h3>
+      <div id="ledList"></div>
 
-<input id="password"
-type="password"
-placeholder="Password">
+      <div class="buttons">
+        <button class="on" id="allOn">ALL ON</button>
+        <button class="off" id="allOff">ALL OFF</button>
+      </div>
+    </div>
 
-<button class="full" id="loginBtn">
-LOGIN
-</button>
+    <!-- SERVO CONTROL -->
+    <div class="card">
+      <h3>MG90S SERVO</h3>
 
-<p id="loginMessage" class="info"></p>
+      <p class="info">CURRENT ANGLE</p>
+      <div class="angle">
+        <span id="currentAngle">--</span>°
+      </div>
 
-</div>
+      <p class="info">TARGET ANGLE</p>
+      <div class="row">
+        <b id="angleValue">90°</b>
+      </div>
 
-<!-- DASHBOARD -->
+      <input type="range" id="angleSlider" min="0" max="180" value="90">
 
-<div id="dashboard" class="hidden">
+      <div class="buttons">
+        <button data-angle="0">0°</button>
+        <button data-angle="90">90°</button>
+        <button data-angle="180">180°</button>
+      </div>
 
-<div class="row">
-  <b>ESP32 DEVICE 01</b>
-  <span id="connection" class="status offline">
-    OFFLINE
-  </span>
-</div>
+      <hr style="border-color:#374151;margin:20px 0">
 
-<!-- LED CONTROL -->
+      <p class="info">MOVEMENT SPEED</p>
+      <div class="row">
+        <b id="speedValue">30°/s</b>
+      </div>
 
-<div class="card">
+      <input type="range" id="speedSlider" min="10" max="180" step="10" value="30">
 
-<h3>LED CONTROL</h3>
+      <button class="full" id="moveBtn">MOVE SERVO</button>
 
-<div id="ledList"></div>
+      <p class="info">
+        SERVO STATUS:
+        <b id="servoStatus">READY</b>
+      </p>
+    </div>
 
-<div class="buttons">
-  <button class="on"
-  id="allOn">ALL ON</button>
+    <div class="card">
+      <button class="off full" id="logoutBtn">LOGOUT</button>
+    </div>
 
-  <button class="off"
-  id="allOff">ALL OFF</button>
-</div>
-
-</div>
-
-<!-- SERVO CONTROL -->
-
-<div class="card">
-
-<h3>MG90S SERVO</h3>
-
-<p class="info">CURRENT ANGLE</p>
-
-<div class="angle">
-  <span id="currentAngle">90</span>°
-</div>
-
-<p class="info">TARGET ANGLE</p>
-
-<div class="row">
-  <b id="angleValue">90°</b>
-</div>
-
-<input type="range"
-id="angleSlider"
-min="0"
-max="180"
-value="90">
-
-<div class="buttons">
-  <button data-angle="0">0°</button>
-  <button data-angle="90">90°</button>
-  <button data-angle="180">180°</button>
-</div>
-
-<hr style="border-color:#374151;margin:20px 0">
-
-<p class="info">MOVEMENT SPEED</p>
-
-<div class="row">
-  <b id="speedValue">30°/s</b>
-</div>
-
-<input type="range"
-id="speedSlider"
-min="10"
-max="180"
-step="10"
-value="30">
-
-<button class="full" id="moveBtn">
-MOVE SERVO
-</button>
-
-<p class="info">
-  SERVO STATUS:
-  <b id="servoStatus">READY</b>
-</p>
-
-</div>
-
-<div class="card">
-  <button class="off full" id="logoutBtn">
-    LOGOUT
-  </button>
-</div>
-
-</div>
+  </div>
 </div>
 
 <script type="module">
-
 // =================================
 // FIREBASE IMPORT
 // =================================
-
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
 import {
   getDatabase,
   ref,
   update,
   onValue
-}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // =================================
 // FIREBASE CONFIG
 // =================================
-
 const firebaseConfig = {
-
   apiKey: "AIzaSyDKSQ3H5nE7WrA2NuLdVq5rpHK92YLhJb0",
-
   authDomain: "esp32test-7fe4c.firebaseapp.com",
-
   databaseURL: "https://esp32test-7fe4c-default-rtdb.asia-southeast1.firebasedatabase.app",
-
   projectId: "esp32test-7fe4c",
-
   appId: "1:581063418443:web:eb9e551ba836578715e3ce"
-
 };
 
 // =================================
 // INITIALIZE
 // =================================
-
 const app = initializeApp(firebaseConfig);
-
 const auth = getAuth(app);
-
 const db = getDatabase(app);
 
-const commandRef =
-ref(db, "devices/esp32_01/commands");
+const commandRef = ref(db, "devices/esp32_01/commands");
+const statusRef = ref(db, "devices/esp32_01/status");
 
-const statusRef =
-ref(db, "devices/esp32_01/status");
+// =================================
+// STATE VARIABLES
+// =================================
+let lastStatus = null;
+let hasStatusLeds = false;
+let realtimeStarted = false;
+let statusCheckTimer = null;
 
 // =================================
 // LOGIN
 // =================================
+const loginForm = document.getElementById("loginForm");
+const loginBtn = document.getElementById("loginBtn");
+const loginMessage = document.getElementById("loginMessage");
 
-const loginBtn =
-document.getElementById("loginBtn");
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-loginBtn.addEventListener("click", async () => {
-
-  const email =
-    document.getElementById("email").value;
-
-  const password =
-    document.getElementById("password").value;
-
-  const message =
-    document.getElementById("loginMessage");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
   try {
-
     loginBtn.disabled = true;
+    loginMessage.className = "info";
+    loginMessage.textContent = "กำลังเข้าสู่ระบบ...";
 
-    await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    message.textContent = "Login successful";
-
-    showDashboard();
-
-  } catch(error) {
-
-    message.textContent = error.message;
-
+    await signInWithEmailAndPassword(auth, email, password);
+    loginMessage.textContent = "Login successful";
+  } catch (error) {
+    loginMessage.className = "error-text";
+    loginMessage.textContent = error.message;
   } finally {
-
     loginBtn.disabled = false;
-
   }
-
 });
 
 // =================================
 // DASHBOARD
 // =================================
-
 function showDashboard() {
-
-  document.getElementById("loginPanel")
-    .classList.add("hidden");
-
-  document.getElementById("dashboard")
-    .classList.remove("hidden");
-
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
   startRealtime();
+}
 
+function updateLedButton(index, state) {
+  const btn = document.getElementById("led" + index);
+  if (!btn) return;
+  btn.textContent = state ? "ON" : "OFF";
+  btn.className = state ? "on" : "off";
 }
 
 // =================================
 // BUILD LED CONTROLS
 // =================================
+const ledList = document.getElementById("ledList");
 
-const ledList =
-document.getElementById("ledList");
-
-for(let i = 1; i <= 5; i++) {
-
+for (let i = 1; i <= 5; i++) {
   const row = document.createElement("div");
-
   row.className = "row";
-
   row.innerHTML = `
     <b>LED ${i}</b>
-    <button id="led${i}" class="off">
-      OFF
-    </button>
+    <button id="led${i}" class="off">OFF</button>
   `;
-
   ledList.appendChild(row);
 
-  document.getElementById("led" + i)
-    .addEventListener("click", async () => {
-
-      const btn =
-        document.getElementById("led" + i);
-
-      const newState =
-        btn.textContent.trim() !== "ON";
-
-      await update(commandRef, {
-        ["led" + i]: newState
-      });
-
-    });
-
+  document.getElementById("led" + i).addEventListener("click", async () => {
+    const btn = document.getElementById("led" + i);
+    const newState = btn.textContent.trim() !== "ON";
+    try {
+      await update(commandRef, { ["led" + i]: newState });
+    } catch (error) {
+      alert("ส่งคำสั่งไม่สำเร็จ: " + error.message);
+    }
+  });
 }
 
 // =================================
 // ALL LED
 // =================================
-
-document.getElementById("allOn")
-.addEventListener("click", async () => {
-
-  await update(commandRef, {
-    led1: true,
-    led2: true,
-    led3: true,
-    led4: true,
-    led5: true
-  });
-
+document.getElementById("allOn").addEventListener("click", async () => {
+  try {
+    await update(commandRef, {
+      led1: true,
+      led2: true,
+      led3: true,
+      led4: true,
+      led5: true
+    });
+  } catch (error) {
+    alert("ส่งคำสั่งไม่สำเร็จ: " + error.message);
+  }
 });
 
-document.getElementById("allOff")
-.addEventListener("click", async () => {
-
-  await update(commandRef, {
-    led1: false,
-    led2: false,
-    led3: false,
-    led4: false,
-    led5: false
-  });
-
+document.getElementById("allOff").addEventListener("click", async () => {
+  try {
+    await update(commandRef, {
+      led1: false,
+      led2: false,
+      led3: false,
+      led4: false,
+      led5: false
+    });
+  } catch (error) {
+    alert("ส่งคำสั่งไม่สำเร็จ: " + error.message);
+  }
 });
 
 // =================================
 // SERVO CONTROL
 // =================================
-
-const angleSlider =
-document.getElementById("angleSlider");
-
-const speedSlider =
-document.getElementById("speedSlider");
+const angleSlider = document.getElementById("angleSlider");
+const speedSlider = document.getElementById("speedSlider");
 
 angleSlider.addEventListener("input", () => {
-
-  document.getElementById("angleValue")
-    .textContent = angleSlider.value + "°";
-
+  document.getElementById("angleValue").textContent = angleSlider.value + "°";
 });
 
 speedSlider.addEventListener("input", () => {
-
-  document.getElementById("speedValue")
-    .textContent = speedSlider.value + "°/s";
-
+  document.getElementById("speedValue").textContent = speedSlider.value + "°/s";
 });
 
 // QUICK ANGLE
-
-document.querySelectorAll("[data-angle]")
-.forEach(button => {
-
+document.querySelectorAll("[data-angle]").forEach((button) => {
   button.addEventListener("click", () => {
-
-    angleSlider.value =
-      button.dataset.angle;
-
-    document.getElementById("angleValue")
-      .textContent = angleSlider.value + "°";
-
+    angleSlider.value = button.dataset.angle;
+    document.getElementById("angleValue").textContent = angleSlider.value + "°";
   });
-
 });
 
 // MOVE SERVO
-
-document.getElementById("moveBtn")
-.addEventListener("click", async () => {
-
-  await update(commandRef, {
-
-    angle: Number(angleSlider.value),
-
-    speed: Number(speedSlider.value)
-
-  });
-
+document.getElementById("moveBtn").addEventListener("click", async () => {
+  try {
+    await update(commandRef, {
+      angle: Number(angleSlider.value),
+      speed: Number(speedSlider.value)
+    });
+  } catch (error) {
+    alert("ส่งคำสั่ง Servo ไม่สำเร็จ: " + error.message);
+  }
 });
 
 // =================================
-// REALTIME DATA
+// REALTIME DATA & CONNECTION STATUS
 // =================================
+function updateConnectionBadge() {
+  const connection = document.getElementById("connection");
 
-let lastStatus = null;
+  if (!lastStatus || !lastStatus.updatedAt) {
+    connection.textContent = "OFFLINE";
+    connection.className = "status offline";
+    return;
+  }
+
+  // รองรับทั้งค่าเวลาแบบวินาที (10 หลักจาก ESP32) และมิลลิวินาที (13 หลัก)
+  const ts = lastStatus.updatedAt < 1e12
+    ? lastStatus.updatedAt * 1000
+    : lastStatus.updatedAt;
+
+  const isFresh = (Date.now() - ts) < 15000 && lastStatus.online !== false;
+
+  connection.textContent = isFresh ? "ONLINE" : "OFFLINE";
+  connection.className = "status " + (isFresh ? "online" : "offline");
+}
 
 function startRealtime() {
+  if (realtimeStarted) return;
+  realtimeStarted = true;
 
+  // ซิงก์สถานะปุ่ม LED จาก commands (กรณี ESP32 ไม่ได้ส่งค่า led1-5 กลับในโหนด status)
+  onValue(commandRef, (snapshot) => {
+    const cmd = snapshot.val();
+    if (!cmd || hasStatusLeds) return;
+
+    for (let i = 1; i <= 5; i++) {
+      if (cmd["led" + i] !== undefined) {
+        updateLedButton(i, Boolean(cmd["led" + i]));
+      }
+    }
+  });
+
+  // รับค่าสถานะจริงจาก ESP32
   onValue(statusRef, (snapshot) => {
-
     const data = snapshot.val();
-
     lastStatus = data;
+    updateConnectionBadge();
 
     if (!data) return;
 
-    const fresh =
-      data.updatedAt > 0 &&
-      Date.now() - data.updatedAt < 10000;
+    document.getElementById("currentAngle").textContent =
+      data.currentAngle ?? "--";
 
-    const connection =
-      document.getElementById("connection");
+    document.getElementById("servoStatus").textContent =
+      data.moving ? "MOVING" : "READY";
 
-    connection.textContent =
-      fresh ? "ONLINE" : "OFFLINE";
-
-    connection.className =
-      "status " + (fresh ? "online" : "offline");
-
-    document.getElementById("currentAngle")
-      .textContent = data.currentAngle ?? "--";
-
-    document.getElementById("servoStatus")
-      .textContent = data.moving ? "MOVING" : "READY";
-
-    for(let i = 1; i <= 5; i++) {
-
-      const state = Boolean(data["led" + i]);
-
-      const btn =
-        document.getElementById("led" + i);
-
-      btn.textContent = state ? "ON" : "OFF";
-
-      btn.className = state ? "on" : "off";
-
+    // ถ้า ESP32 ส่งสถานะ led1-5 กลับมาใน status ให้ยึดค่าจริงจากบอร์ดเป็นหลัก
+    for (let i = 1; i <= 5; i++) {
+      if (data["led" + i] !== undefined) {
+        hasStatusLeds = true;
+        updateLedButton(i, Boolean(data["led" + i]));
+      }
     }
-
   });
 
+  // ตรวจสอบสถานะ ONLINE/OFFLINE อัตโนมัติทุก 2 วินาที
+  statusCheckTimer = setInterval(updateConnectionBadge, 2000);
 }
 
 // =================================
 // LOGOUT
 // =================================
-
-document.getElementById("logoutBtn")
-.addEventListener("click", async () => {
-
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  if (statusCheckTimer) clearInterval(statusCheckTimer);
   await signOut(auth);
-
   location.reload();
-
 });
 
 // =================================
 // RESTORE SESSION
 // =================================
-
-onAuthStateChanged(auth, user => {
-
+onAuthStateChanged(auth, (user) => {
   if (user) {
     showDashboard();
   } else {
-    document.getElementById("loginPanel")
-      .classList.remove("hidden");
-
-    document.getElementById("dashboard")
-      .classList.add("hidden");
+    document.getElementById("loginPanel").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
   }
-
 });
 </script>
 
