@@ -1,0 +1,575 @@
+
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Remote IoT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #111827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+}
+
+.card {
+  background: #1f2937;
+  padding: 20px;
+  border-radius: 15px;
+  margin-top: 18px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  background: #374151;
+  color: white;
+}
+
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.full {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #374151;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.buttons button {
+  flex: 1;
+}
+
+.on {
+  background: #15803d;
+}
+
+.off {
+  background: #b91c1c;
+}
+
+.status {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #374151;
+  font-size: 12px;
+}
+
+.online {
+  background: #166534;
+}
+
+.offline {
+  background: #991b1b;
+}
+
+.angle {
+  font-size: 48px;
+  text-align: center;
+  font-weight: bold;
+  padding: 15px;
+}
+
+.info {
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+input[type=range] {
+  accent-color: #3b82f6;
+}
+
+.hidden {
+  display: none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>ESP32 REMOTE CONTROL</h2>
+
+<!-- LOGIN -->
+
+<div class="card" id="loginPanel">
+
+<h3>LOGIN</h3>
+
+<input id="email"
+type="email"
+placeholder="Email">
+
+<input id="password"
+type="password"
+placeholder="Password">
+
+<button class="full" id="loginBtn">
+LOGIN
+</button>
+
+<p id="loginMessage" class="info"></p>
+
+</div>
+
+<!-- DASHBOARD -->
+
+<div id="dashboard" class="hidden">
+
+<div class="row">
+  <b>ESP32 DEVICE 01</b>
+  <span id="connection" class="status offline">
+    OFFLINE
+  </span>
+</div>
+
+<!-- LED CONTROL -->
+
+<div class="card">
+
+<h3>LED CONTROL</h3>
+
+<div id="ledList"></div>
+
+<div class="buttons">
+  <button class="on"
+  id="allOn">ALL ON</button>
+
+  <button class="off"
+  id="allOff">ALL OFF</button>
+</div>
+
+</div>
+
+<!-- SERVO CONTROL -->
+
+<div class="card">
+
+<h3>MG90S SERVO</h3>
+
+<p class="info">CURRENT ANGLE</p>
+
+<div class="angle">
+  <span id="currentAngle">90</span>°
+</div>
+
+<p class="info">TARGET ANGLE</p>
+
+<div class="row">
+  <b id="angleValue">90°</b>
+</div>
+
+<input type="range"
+id="angleSlider"
+min="0"
+max="180"
+value="90">
+
+<div class="buttons">
+  <button data-angle="0">0°</button>
+  <button data-angle="90">90°</button>
+  <button data-angle="180">180°</button>
+</div>
+
+<hr style="border-color:#374151;margin:20px 0">
+
+<p class="info">MOVEMENT SPEED</p>
+
+<div class="row">
+  <b id="speedValue">30°/s</b>
+</div>
+
+<input type="range"
+id="speedSlider"
+min="10"
+max="180"
+step="10"
+value="30">
+
+<button class="full" id="moveBtn">
+MOVE SERVO
+</button>
+
+<p class="info">
+  SERVO STATUS:
+  <b id="servoStatus">READY</b>
+</p>
+
+</div>
+
+<div class="card">
+  <button class="off full" id="logoutBtn">
+    LOGOUT
+  </button>
+</div>
+
+</div>
+</div>
+
+<script type="module">
+
+// =================================
+// FIREBASE IMPORT
+// =================================
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  update,
+  onValue
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// =================================
+// FIREBASE CONFIG
+// =================================
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyDKSQ3H5nE7WrA2NuLdVq5rpHK92YLhJb0",
+
+  authDomain: "esp32test-7fe4c.firebaseapp.com",
+
+  databaseURL: "https://esp32test-7fe4c-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+  projectId: "esp32test-7fe4c",
+
+  appId: "1:581063418443:web:eb9e551ba836578715e3ce"
+
+};
+
+// =================================
+// INITIALIZE
+// =================================
+
+const app = initializeApp(firebaseConfig);
+
+const auth = getAuth(app);
+
+const db = getDatabase(app);
+
+const commandRef =
+ref(db, "devices/esp32_01/commands");
+
+const statusRef =
+ref(db, "devices/esp32_01/status");
+
+// =================================
+// LOGIN
+// =================================
+
+const loginBtn =
+document.getElementById("loginBtn");
+
+loginBtn.addEventListener("click", async () => {
+
+  const email =
+    document.getElementById("email").value;
+
+  const password =
+    document.getElementById("password").value;
+
+  const message =
+    document.getElementById("loginMessage");
+
+  try {
+
+    loginBtn.disabled = true;
+
+    await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    message.textContent = "Login successful";
+
+    showDashboard();
+
+  } catch(error) {
+
+    message.textContent = error.message;
+
+  } finally {
+
+    loginBtn.disabled = false;
+
+  }
+
+});
+
+// =================================
+// DASHBOARD
+// =================================
+
+function showDashboard() {
+
+  document.getElementById("loginPanel")
+    .classList.add("hidden");
+
+  document.getElementById("dashboard")
+    .classList.remove("hidden");
+
+  startRealtime();
+
+}
+
+// =================================
+// BUILD LED CONTROLS
+// =================================
+
+const ledList =
+document.getElementById("ledList");
+
+for(let i = 1; i <= 5; i++) {
+
+  const row = document.createElement("div");
+
+  row.className = "row";
+
+  row.innerHTML = `
+    <b>LED ${i}</b>
+    <button id="led${i}" class="off">
+      OFF
+    </button>
+  `;
+
+  ledList.appendChild(row);
+
+  document.getElementById("led" + i)
+    .addEventListener("click", async () => {
+
+      const btn =
+        document.getElementById("led" + i);
+
+      const newState =
+        btn.textContent.trim() !== "ON";
+
+      await update(commandRef, {
+        ["led" + i]: newState
+      });
+
+    });
+
+}
+
+// =================================
+// ALL LED
+// =================================
+
+document.getElementById("allOn")
+.addEventListener("click", async () => {
+
+  await update(commandRef, {
+    led1: true,
+    led2: true,
+    led3: true,
+    led4: true,
+    led5: true
+  });
+
+});
+
+document.getElementById("allOff")
+.addEventListener("click", async () => {
+
+  await update(commandRef, {
+    led1: false,
+    led2: false,
+    led3: false,
+    led4: false,
+    led5: false
+  });
+
+});
+
+// =================================
+// SERVO CONTROL
+// =================================
+
+const angleSlider =
+document.getElementById("angleSlider");
+
+const speedSlider =
+document.getElementById("speedSlider");
+
+angleSlider.addEventListener("input", () => {
+
+  document.getElementById("angleValue")
+    .textContent = angleSlider.value + "°";
+
+});
+
+speedSlider.addEventListener("input", () => {
+
+  document.getElementById("speedValue")
+    .textContent = speedSlider.value + "°/s";
+
+});
+
+// QUICK ANGLE
+
+document.querySelectorAll("[data-angle]")
+.forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    angleSlider.value =
+      button.dataset.angle;
+
+    document.getElementById("angleValue")
+      .textContent = angleSlider.value + "°";
+
+  });
+
+});
+
+// MOVE SERVO
+
+document.getElementById("moveBtn")
+.addEventListener("click", async () => {
+
+  await update(commandRef, {
+
+    angle: Number(angleSlider.value),
+
+    speed: Number(speedSlider.value)
+
+  });
+
+});
+
+// =================================
+// REALTIME DATA
+// =================================
+
+let lastStatus = null;
+
+function startRealtime() {
+
+  onValue(statusRef, (snapshot) => {
+
+    const data = snapshot.val();
+
+    lastStatus = data;
+
+    if (!data) return;
+
+    const fresh =
+      data.updatedAt > 0 &&
+      Date.now() - data.updatedAt < 10000;
+
+    const connection =
+      document.getElementById("connection");
+
+    connection.textContent =
+      fresh ? "ONLINE" : "OFFLINE";
+
+    connection.className =
+      "status " + (fresh ? "online" : "offline");
+
+    document.getElementById("currentAngle")
+      .textContent = data.currentAngle ?? "--";
+
+    document.getElementById("servoStatus")
+      .textContent = data.moving ? "MOVING" : "READY";
+
+    for(let i = 1; i <= 5; i++) {
+
+      const state = Boolean(data["led" + i]);
+
+      const btn =
+        document.getElementById("led" + i);
+
+      btn.textContent = state ? "ON" : "OFF";
+
+      btn.className = state ? "on" : "off";
+
+    }
+
+  });
+
+}
+
+// =================================
+// LOGOUT
+// =================================
+
+document.getElementById("logoutBtn")
+.addEventListener("click", async () => {
+
+  await signOut(auth);
+
+  location.reload();
+
+});
+
+// =================================
+// RESTORE SESSION
+// =================================
+
+auth.onAuthStateChanged(user => {
+
+  if(user) {
+    showDashboard();
+  }
+
+});
+
+</script>
+
+</body>
+</html>
