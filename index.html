@@ -261,9 +261,9 @@ from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
-  signOut
-}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
   getDatabase,
@@ -561,14 +561,19 @@ document.getElementById("logoutBtn")
 // RESTORE SESSION
 // =================================
 
-auth.onAuthStateChanged(user => {
+onAuthStateChanged(auth, user => {
 
-  if(user) {
+  if (user) {
     showDashboard();
+  } else {
+    document.getElementById("loginPanel")
+      .classList.remove("hidden");
+
+    document.getElementById("dashboard")
+      .classList.add("hidden");
   }
 
 });
-
 </script>
 
 </body>
